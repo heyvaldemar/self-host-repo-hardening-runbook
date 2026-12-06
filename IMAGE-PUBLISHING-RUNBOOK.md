@@ -453,7 +453,7 @@ Removed:
      if: github.event_name != 'pull_request'
      uses: sigstore/cosign-installer@<sha> # v4.1.3
      with:
-       cosign-release: "v2.6.1"
+       cosign-release: "v2.6.6"
 
    # Pushed by digest, with no tag: the tags are created in step 4, only
    # after the signature is on the registry and verifies.
@@ -513,7 +513,7 @@ Removed:
 
    The attestation's `push-to-registry: false` is deliberate. The action can push the attestation to the registry as an OCI referrer sidecar, but Docker Hub's OCI referrer credential handoff proved unreliable in practice (see [aws-kubectl-docker hotfix #20](https://github.com/heyvaldemar/aws-kubectl-docker/pull/20)). Keep `push-to-registry: false`. The attestation remains discoverable via GitHub Attestations at `https://github.com/heyvaldemar/<repo>/attestations`.
 
-5. **Cosign v2.6.1, pinned explicitly.** The action pins `cosign-installer` to a commit SHA and Cosign itself to v2.6.1 (`cosign-release: "v2.6.1"`). cosign-installer v4 defaults to Cosign v3.x, which stores container signatures as OCI 1.1 referring artifacts, and Docker Hub's OCI referrer credential handoff proved unreliable in practice. Cosign v2 keeps the tag-based `.sig` storage that works on Docker Hub today, and that the read-back asks for. A full Cosign v3 migration is a separate piece of work. Add the action's folder to Dependabot's `github-actions` `directories`, or its pins go stale.
+5. **Cosign v2.6.6, pinned explicitly.** The action pins `cosign-installer` to a commit SHA and Cosign itself to v2.6.6 (`cosign-release: "v2.6.6"`). cosign-installer v4 defaults to Cosign v3.x, which stores container signatures as OCI 1.1 referring artifacts, and Docker Hub's OCI referrer credential handoff proved unreliable in practice. Cosign v2 keeps the tag-based `.sig` storage that works on Docker Hub today, and that the read-back asks for. A full Cosign v3 migration is a separate piece of work. Add the action's folder to Dependabot's `github-actions` `directories`, or its pins go stale.
 
 6. **PR-skip discipline.** Every step that requires registry credentials or produces an attestation must be gated with `if: github.event_name != 'pull_request'`:
    - `Login to Docker Hub`
@@ -610,7 +610,7 @@ Jobs:
 - dockerhub-description — peter-evans/dockerhub-description sync on
   main pushes only.
 
-Cosign pinned to v2.6.1 (cosign-installer v4 defaults to v3.x, whose
+Cosign pinned to v2.6.6 (cosign-installer v4 defaults to v3.x, whose
 OCI 1.1 referrer signature storage doesn't roundtrip reliably through
 Docker Hub's OCI referrer credential handoff).
 
@@ -1007,7 +1007,7 @@ Topics worth recording for image-publishing repos:
 - Why multi-stage with a builder, vs. a single-stage RUN that cleans up after itself?
 - Why UID 10001 specifically (not 1000, not 65534)?
 - Why GID 0 instead of a dedicated runtime group?
-- Why Cosign v2.6.1 instead of v3.x today?
+- Why Cosign v2.6.6 instead of v3.x today?
 - Why `attest-build-provenance` with `push-to-registry: false`: capture the Docker Hub OCI referrer credential handoff history.
 - Why ship `unzip` (or any other "carried for backwards compatibility" binary) in the final image?
 
@@ -1210,7 +1210,7 @@ grep -c '"DELETE"' scripts/cleanup-legacy-tags.sh  # expected: confirmation pres
 
 `cosign-installer@v4` defaults to Cosign v3.x. Cosign v3 changed container signature storage to OCI 1.1 referring artifacts. Docker Hub's OCI referrer credential handoff is unreliable in practice. A workflow that signs successfully in CI can leave signatures unverifiable for downstream users.
 
-**Pin Cosign to `v2.6.1`** explicitly via `cosign-release: "v2.6.1"`. Cosign v2 keeps tag-based `.sig` storage which works reliably on Docker Hub today. Full Cosign v3 migration is deferred until Docker Hub's OCI referrer handoff stabilizes.
+**Pin Cosign to `v2.6.6`** explicitly via `cosign-release: "v2.6.6"`. Cosign v2 keeps tag-based `.sig` storage which works reliably on Docker Hub today. Full Cosign v3 migration is deferred until Docker Hub's OCI referrer handoff stabilizes.
 
 ### Pitfall 2: `attest-build-provenance` push-to-registry
 
