@@ -568,9 +568,12 @@ Removed:
            repository: ${{ env.IMAGE_NAME }}
            short-description: "<one-sentence under 100 chars; Docker Hub silently truncates longer>"
            readme-filepath: ./README.md
+           enable-url-completion: true
    ```
 
    Docker Hub silently truncates the `short-description` past ~100 characters. Test the description shows fully on the Docker Hub page after the first run.
+
+   `enable-url-completion` writes the README's relative links out in full. Without it every one of them is a 404 on Docker Hub. The README itself is cut at 25,000 bytes: see [Pitfall 11](#pitfall-11-the-readme-on-docker-hub-loses-its-end-and-its-links).
 
 9. **Add `IMAGE_NAME` env at workflow level** so it's referenced uniformly:
 
@@ -1348,6 +1351,18 @@ Reference: aws-kubectl-docker [PR #37](https://github.com/heyvaldemar/aws-kubect
 A step with no status function in its `if:` runs only when every step before it succeeded. Put `Attest build provenance` before `Install cosign` and `Sign image with cosign`, as this runbook did until November 2026, and any failure of the attestation skips signing after the image is already public. On 2 November 2026 Rekor answered aws-kubectl's attestation `(502) Bad Gateway` ([run 41472494237](https://github.com/heyvaldemar/aws-kubectl-docker/actions/runs/41472494237)): `latest`, `edge` and `kube-1.37` named an unsigned image for 37 hours, and nothing in the run said which tags were affected. The same shape was in four more image repositories. A `Verify every tag's signature` step placed after signing does not help: it is skipped by the same condition.
 
 **Sign first, push by digest, and create the tags only after the signature verifies; then read the tags back from the registry** (Phase 2, step 4). Test the order, not only the code: the `signing` job makes the real attestation step fail and checks that the image was signed before it did. It also makes signing fail and checks that no tag moved.
+
+### Pitfall 11: the README on Docker Hub loses its end and its links
+
+Docker Hub keeps 25,000 bytes of a description. `peter-evans/dockerhub-description` cuts the README to that length, leaves a warning in the log, and the job stays green. In December 2026 the README of aws-kubectl was 30,452 bytes: its page on Docker Hub stopped in the middle of a sentence, without the security notes, the licences and the way to report a vulnerability. Nobody saw it, because the README on GitHub was whole.
+
+The links fail without a word too. Docker Hub does not know the repository, so `[LICENSE](LICENSE)` is a 404 there. This runbook's own workflow published such links for seven images.
+
+**Set `enable-url-completion: true` and test the README before it is published.** The option makes the README longer, since it writes `https://github.com/<owner>/<repo>/blob/main/` in front of every relative link, the links inside the page included, so count the bytes after the completion and not before. [`tests/docker-hub-page.py`](https://github.com/heyvaldemar/aws-kubectl-docker/blob/main/tests/docker-hub-page.py) does that in the `lint` job. It also fails on a relative link to a file that does not exist, on a link to a heading that does not exist, and on a workflow without the option.
+
+When the README is too long, move the parts a user of the image does not need, such as how to build it, to `docs/`, and drop a hand-written table of contents: GitHub makes one.
+
+Reference: aws-kubectl-docker [PR #104](https://github.com/heyvaldemar/aws-kubectl-docker/pull/104).
 
 ## Rollout strategy
 
